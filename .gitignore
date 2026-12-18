@@ -1,15 +1,14 @@
-# Dependencies — install ulang via `npm install` di scripts/
-node_modules/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.coverage
+.pytest_cache/
 
-# OS / editor junk
-.DS_Store
-*.swp
-
-# Output hasil audit (kalau ditest lokal, jangan keikut commit)
+# Locally generated reports may contain sensitive information.
 output/
-*.docx
-!examples/*.docx
-
-# Data audit yang mungkin sensitif (nama con belum dipublikasi dsb)
-/data/*.json
-!examples/*.json
+reports/
+*.generated.json
+*.generated.md

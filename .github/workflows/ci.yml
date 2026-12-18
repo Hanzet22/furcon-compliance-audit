@@ -1,8 +1,8 @@
-name: Core validation
+name: Rewrite validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, "rewrite/**"]
   pull_request:
   workflow_dispatch:
 
@@ -22,12 +22,14 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e .
-      - run: python -m pip install build
-      - run: python -m build --wheel --outdir /tmp/furcon-audit-dist
-      - run: python -m pip install --no-deps --target /tmp/furcon-audit-install /tmp/furcon-audit-dist/*.whl
+      - run: python -m pip install -e . build
       - run: python -m unittest discover -s tests -v
-      - run: furcon-audit examples/sample-report.v1.json --markdown /tmp/report.md
+      - run: python -m build --wheel --outdir /tmp/furcon-audit-dist
+      - run: python -m pip install --no-deps --target /tmp/furcon-audit-wheel /tmp/furcon-audit-dist/*.whl
+      - name: Validate report using only the installed wheel
+        run: cd /tmp && PYTHONPATH=/tmp/furcon-audit-wheel python -c 'import json, os; from furcon_audit.validation import validate_report; report=json.load(open(os.environ["GITHUB_WORKSPACE"]+"/examples/sample-report.v2.json", encoding="utf-8")); assert validate_report(report) == []'
+      - name: CLI smoke test
+        run: furcon-audit validate examples/sample-report.v2.json
 
   security-static:
     runs-on: ubuntu-latest

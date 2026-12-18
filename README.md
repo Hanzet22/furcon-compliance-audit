@@ -1,115 +1,80 @@
 # FurCon Compliance Audit
 
-**Version 2.0.0 (unreleased source version) · MIT · Platform-neutral core**
+**Package 3.0.0 · Report contract 2.0.0 · MIT**
 
-Evidence-led preliminary review of convention terms, privacy notices, codes of conduct, registration rules, and event policies. Not legal advice, legal opinion, certification, or guarantee.
+A local toolkit and agent workflow for evidence-traceable preliminary reviews of convention policies, privacy notices, registration terms, and codes of conduct. It structures research and review; it does not decide legal compliance.
 
-## v2
-- Platform-neutral domain/application core.
-- Capability-based optional adapters.
-- Source → Retrieval → Evidence → Claim → Assessment → Finding traceability.
-- Separate legal authorities and legal propositions.
-- JSON/Markdown canonical outputs; DOCX/HTML/PDF optional.
-- Draft 2020-12 domain schemas and semantic reference validation.
-- Frozen v1.0.0 interchange contract with versioning policy and stable error envelope.
-- Phase 3 application-engine boundary with explicit search and retrieval ports.
-- Research orchestration extracted into an application service; the legacy pipeline entry point remains as a compatibility wrapper.
+> Preliminary review aid only; not legal advice, legal opinion, certification, or guarantee. Consult qualified local counsel for consequential decisions.
 
-## Quick start
-Python 3.10+.
+## What changed
 
-~~~bash
+This is a clean-slate rewrite. It replaces the former research-provider orchestration and report contract with a local-only core: strict report schema, cross-reference validation, a separate human-review release gate, and Markdown/DOCX renderers. The CLI makes no network requests and does not retrieve pages, contact organizers, submit forms, or create evidence automatically. Research sources and quoted evidence must be supplied and checked by a human or an explicitly authorized research workflow. The companion skill requires provision-level regulatory analysis and paired Markdown/Word deliverables.
+
+Package version and report-contract version are separate. The package is `3.0.0`; the canonical report schema is `2.0.0`. **The previous v1.0.0 contract is not supported, and there is no automatic v1 migration.** See [MIGRATION.md](MIGRATION.md).
+
+## Install
+
+Python 3.10 or later is required.
+
+```bash
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install -e .
+```
+
+## Quick start
+
+Create and edit an internal structured draft, validate it, and render the user-facing Markdown and DOCX files:
+
+```bash
+furcon-audit init \
+  --event "Example Convention" \
+  --year 2026 \
+  --scope "Public review of registration terms and privacy notice" \
+  --output audit.json
+
+furcon-audit validate audit.json
+furcon-audit render audit.json --output audit --format both
+furcon-audit hash captured-page.html
+```
+
+The command above creates `audit.md` and `audit.docx`. JSON is an internal structured working format for the CLI, not the default user-facing deliverable. The `hash` command streams a local capture and prints its SHA-256 digest for the `content_sha256` source field. `init` and `render` refuse to overwrite existing files unless you explicitly pass `--force`.
+
+Use `furcon-audit release-check audit.json` only after changing the report status to `final` and attaching current human approvals to every consequential assessment. A report can be structurally valid as a draft without passing release checks. **A final report must pass `release-check` before sharing.** The `render` command applies this same release gate to final reports; draft reports may still be rendered for internal review.
+
+## Report model
+
+The v2 report keeps distinct, linked records for:
+
+- **Sources:** URLs, publisher, source kind, officiality assessment, retrieval timestamp, language, and SHA-256 content digest.
+- **Evidence:** bounded verbatim excerpts linked to a source, with page/section location, capture time, and translation status.
+- **Claims:** factual statements linked to evidence where available.
+- **Legal authorities and propositions:** jurisdiction, official source, legal status, provision, and proposition-to-authority links.
+- **Assessments:** outcome, severity, confidence, rationale, supporting and contrary evidence, legal propositions, affected activity, and suggested follow-up.
+- **Human reviews:** reviewer role, decision, rationale, target assessment, and exact report revision reviewed.
+
+The internal JSON Schema is distributed inside the wheel and can be loaded through `furcon_audit/schemas/report.schema.json`. Unknown properties are rejected. Semantic validation checks unique IDs and reference integrity. The final report renderers produce Markdown and Word DOCX; DOCX includes the findings, cited legal propositions and authorities, supporting and contrary evidence, reviews, limitations, and disclaimer.
+
+## Review and release
+
+`validate` answers whether the report is structurally and referentially sound. `release-check` is a separate gate: the report must be `final`, and each supported concern, high/critical severity assessment, or assessment relying on legal propositions must have an `approve` review matching the current `report_revision`. Any material edit should increment the revision and requires fresh approval. Run this gate before sharing a final report; rendering a final report also enforces it.
+
+Applicability is fact-specific. Do not infer it solely from attendee nationality, website accessibility, or the presence/absence of one clause. Preserve contrary evidence, distinguish unknown from absent, and do not treat failed searches or inaccessible pages as proof of non-compliance.
+
+## Security and data handling
+
+The CLI reads and writes only paths explicitly given to it and performs no network access. Do not place credentials, sensitive attendee data, or unnecessary personal data in a report. Treat collected page content as untrusted. Never bypass authentication, paywalls, CAPTCHAs, robots restrictions, or access controls. Do not submit forms or contact organizers through this tool.
+
+## Output formats
+
+Markdown and DOCX are implemented report formats. Legacy binary `.doc`, HTML, and PDF are not generated. JSON remains the CLI's internal structured input format; do not deliver it as the final audit report unless requested.
+
+## Development
+
+```bash
+python -m pip install -e .
 python -m unittest discover -s tests -v
-furcon-audit examples/sample-report.v1.json --markdown report.md
-~~~
+furcon-audit validate examples/sample-report.v2.json
+```
 
-Core validation/rendering has no network dependency. Provider adapters are optional and use REST over the Python standard library; no provider is assumed connected.
-
-## Application engine
-
-Phase 3 introduces a single application entry point with injected dependencies. The first migration slice preserves the existing research workflow while establishing the boundary for the subsequent orchestration rewrite.
-
-~~~python
-from furcon_audit import AuditEngine, EngineConfig
-from furcon_audit.capabilities import CapabilityRegistry
-from furcon_audit.providers import ExaAdapter, FirecrawlAdapter
-from furcon_audit.research import ResearchTask
-
-registry = CapabilityRegistry()
-registry.register(ExaAdapter())
-registry.register(FirecrawlAdapter())
-
-engine = AuditEngine(registry, config=EngineConfig(max_candidates=5))
-task = ResearchTask(
-    "task_policy_001",
-    "audit_001",
-    "Find official event policies",
-    ("identify official policy sources",),
-)
-result = engine.run_research(task, "official event privacy and refund policy")
-~~~
-
-The engine accepts a compatible search gateway and an injectable page retriever. The default retriever remains the controlled public-page retrieval implementation. Phase 3 is incremental; see ENGINE_ARCHITECTURE.md for boundaries and migration stages.
-
-## Optional web-search providers
-
-The first adapters support Exa and Firecrawl. Add keys to the process environment or your deployment secret manager; never commit keys or paste them into source files.
-
-~~~bash
-export EXA_API_KEY="..."
-export FIRECRAWL_API_KEY="..."
-~~~
-
-~~~python
-from furcon_audit.capabilities import CapabilityRegistry
-from furcon_audit.providers import ExaAdapter, FirecrawlAdapter
-
-registry = CapabilityRegistry()
-registry.register(ExaAdapter())
-registry.register(FirecrawlAdapter())
-result = registry.execute_with_fallback(
-    "search.web", "search", {"query": "official event privacy policy", "limit": 5}
-)
-~~~
-
-Adapters normalize result metadata and provider request IDs where available. Retries are bounded and limited to transient HTTP/network failures. Fallback is capability-scoped and follows registration order. A missing key marks that adapter unavailable. Search results remain discovery leads—not legal evidence by themselves.
-
-## Public-page retrieval
-
-The retrieval layer accepts one candidate URL and produces a normalized Source record, a timestamped Retrieval record, and a content bundle containing the original decoded response separately from extracted text. The response is represented by a SHA-256 content hash; the full body is not silently promoted into Evidence.
-
-~~~python
-from furcon_audit.retrieval import retrieve_page
-
-capture = retrieve_page("https://example.org/event/terms")
-if capture["retrieval"]["outcome"] == "success":
-    text = capture["content"]["extracted_text"]
-    content_hash = capture["retrieval"]["content_hash"]
-~~~
-
-Retrieval is read-only, HTTP(S)-only, public-network-only, robots-aware, and size/time bounded. Local/private targets, restricted responses, robots disallowances, and unsupported media types are recorded as blocked retrievals—not treated as proof that a source does not exist. The current adapter supports HTML/XHTML and plain text; PDF and authenticated content are intentionally out of scope. Network behavior is tested with mocks; live retrieval is opt-in.
-
-## Legal methodology
-
-Legal applicability is fact-specific. Do not infer it solely from attendee nationality or website accessibility. Missing text/search failure does not prove breach. Preserve original-language material and translation provenance. Human review is required for legal conclusions.
-
-## API contract and compatibility
-
-The v1.0.0 JSON interchange contract is frozen. See API_CONTRACT.md for schemas, provider boundaries, error envelopes, and change control; VERSIONING.md for semantic versioning and migration policy.
-
-## Security and conformance
-
-See SECURITY_REVIEW_2C2.md for the latest security hardening findings and residual risks.
-
-See RELEASE_READINESS_AUDIT.md for the latest release-readiness findings and remaining verification boundaries.
-
-See SECURITY.md for retrieval and data-handling boundaries and COMPATIBILITY.md for verified versus unverified integrations. Exa/Firecrawl tests use mocked REST fixtures; they are not live-provider certifications or agent-runtime compatibility claims.
-
-## Search-to-retrieval orchestration
-
-The legacy-compatible workflow can connect a configured search registry to the public-page retrieval layer without creating Evidence automatically. New application code should prefer AuditEngine.
-
-The result preserves task/attempt records, source identities, retrieval records, captured content, and unresolved gaps. Evidence and claims remain empty until explicitly created through the evidence/claim workflow.
+CI tests Python 3.10–3.13, builds a wheel, validates a sample report from the isolated wheel installation, and exercises the CLI.
