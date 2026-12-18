@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanzet22.github.io/furcon-compliance-audit/schemas/report.v2.schema.json",
+  "title": "FurCon Compliance Audit Report v2",
+  "description": "Canonical, evidence-traceable preliminary convention-policy audit report.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "report_id", "report_revision", "status", "generated_at",
+    "event", "scope", "sources", "evidence", "claims", "legal_authorities",
+    "legal_propositions", "assessments", "human_reviews", "limitations",
+    "assumptions", "unresolved_questions"
+  ],
+  "properties": {
+    "schema_version": {"const": "2.0.0"},
+    "report_id": {"$ref": "#/$defs/id"},
+    "report_revision": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S"},
+    "status": {"enum": ["draft", "ready_for_review", "final"]},
+    "generated_at": {"$ref": "#/$defs/timestamp"},
+    "event": {"$ref": "#/$defs/event"},
+    "scope": {"$ref": "#/$defs/scope"},
+    "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}},
+    "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
+    "claims": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+    "legal_authorities": {"type": "array", "items": {"$ref": "#/$defs/legal_authority"}},
+    "legal_propositions": {"type": "array", "items": {"$ref": "#/$defs/legal_proposition"}},
+    "assessments": {"type": "array", "items": {"$ref": "#/$defs/assessment"}},
+    "human_reviews": {"type": "array", "items": {"$ref": "#/$defs/human_review"}},
+    "limitations": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "minItems": 1,
+      "contains": {
+        "const": "Preliminary review aid only; not legal advice, legal opinion, certification, or guarantee. Consult qualified local counsel for consequential decisions."
+      }
+    },
+    "assumptions": {"type": "array", "items": {"type": "string", "pattern": "\\S"}},
+    "unresolved_questions": {"type": "array", "items": {"type": "string", "pattern": "\\S"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{2,63}$"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "nullable_string": {"type": ["string", "null"], "minLength": 1, "pattern": "\\S"},
+    "event": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "year", "location", "organizer", "official_url"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "year": {"type": ["integer", "null"], "minimum": 1900, "maximum": 2200},
+        "location": {"$ref": "#/$defs/nullable_string"},
+        "organizer": {"$ref": "#/$defs/nullable_string"},
+        "official_url": {"type": ["string", "null"], "format": "uri", "pattern": "^https?://"}
+      }
+    },
+    "scope": {
+      "type": "object", "additionalProperties": false,
+      "required": ["description", "categories", "jurisdictions", "period_start", "period_end"],
+      "properties": {
+        "description": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "categories": {"type": "array", "items": {"type": "string", "pattern": "\\S"}, "uniqueItems": true},
+        "jurisdictions": {"type": "array", "items": {"type": "string", "pattern": "\\S"}, "uniqueItems": true},
+        "period_start": {"type": ["string", "null"], "format": "date"},
+        "period_end": {"type": ["string", "null"], "format": "date"}
+      }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_id", "url", "title", "publisher", "source_type", "officiality", "retrieved_at", "language", "content_sha256", "notes"],
+      "properties": {
+        "source_id": {"$ref": "#/$defs/id"},
+        "url": {"type": "string", "format": "uri", "pattern": "^https?://"},
+        "title": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "publisher": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "source_type": {"enum": ["event_policy", "privacy_notice", "registration_terms", "code_of_conduct", "legal_text", "regulator_guidance", "secondary_analysis", "other"]},
+        "officiality": {"enum": ["official_verified", "official_unverified", "not_official", "not_assessed"]},
+        "retrieved_at": {"$ref": "#/$defs/timestamp"},
+        "published_at": {"type": ["string", "null"], "format": "date"},
+        "language": {"type": "string", "minLength": 2, "pattern": "\\S"},
+        "content_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "notes": {"$ref": "#/$defs/nullable_string"}
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["evidence_id", "source_id", "excerpt", "location", "captured_at", "language", "translation_status"],
+      "properties": {
+        "evidence_id": {"$ref": "#/$defs/id"},
+        "source_id": {"$ref": "#/$defs/id"},
+        "excerpt": {"type": "string", "minLength": 1, "maxLength": 12000, "pattern": "\\S"},
+        "location": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "captured_at": {"$ref": "#/$defs/timestamp"},
+        "language": {"type": "string", "minLength": 2, "pattern": "\\S"},
+        "translation_status": {"enum": ["original", "machine_unverified", "human_verified"]}
+      }
+    },
+    "claim": {
+      "type": "object", "additionalProperties": false,
+      "required": ["claim_id", "statement", "claim_type", "evidence_ids", "actor", "activity"],
+      "properties": {
+        "claim_id": {"$ref": "#/$defs/id"},
+        "statement": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "claim_type": {"enum": ["event_fact", "organizer_statement", "observed_practice", "user_supplied_fact", "other"]},
+        "evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "actor": {"$ref": "#/$defs/nullable_string"},
+        "activity": {"$ref": "#/$defs/nullable_string"}
+      }
+    },
+    "legal_authority": {
+      "type": "object", "additionalProperties": false,
+      "required": ["authority_id", "jurisdiction", "authority_type", "title", "issuer", "citation", "official_url", "status", "effective_date", "checked_at"],
+      "properties": {
+        "authority_id": {"$ref": "#/$defs/id"},
+        "jurisdiction": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "authority_type": {"enum": ["statute", "regulation", "court_decision", "regulator_guidance", "official_guidance", "other"]},
+        "title": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "issuer": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "citation": {"$ref": "#/$defs/nullable_string"},
+        "official_url": {"type": ["string", "null"], "format": "uri", "pattern": "^https?://"},
+        "status": {"enum": ["current_verified", "historical", "amended", "repealed", "uncertain"]},
+        "effective_date": {"type": ["string", "null"], "format": "date"},
+        "checked_at": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "legal_proposition": {
+      "type": "object", "additionalProperties": false,
+      "required": ["proposition_id", "authority_ids", "statement", "provision_reference", "binding_status", "checked_at"],
+      "properties": {
+        "proposition_id": {"$ref": "#/$defs/id"},
+        "authority_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 1, "uniqueItems": true},
+        "statement": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "provision_reference": {"$ref": "#/$defs/nullable_string"},
+        "binding_status": {"enum": ["binding", "persuasive", "guidance", "commentary", "uncertain"]},
+        "checked_at": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "assessment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["assessment_id", "category", "outcome", "severity", "confidence", "rationale", "claim_ids", "evidence_ids", "contrary_evidence_ids", "legal_proposition_ids", "affected_actor", "affected_activity", "recommendation"],
+      "properties": {
+        "assessment_id": {"$ref": "#/$defs/id"},
+        "category": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "outcome": {"enum": ["supported_concern", "no_issue_observed", "needs_clarification", "not_assessed", "not_applicable"]},
+        "severity": {"enum": ["none", "low", "moderate", "high", "critical", "not_assessed"]},
+        "confidence": {"enum": ["low", "moderate", "high", "not_assessed"]},
+        "rationale": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "claim_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "contrary_evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "legal_proposition_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "affected_actor": {"$ref": "#/$defs/nullable_string"},
+        "affected_activity": {"$ref": "#/$defs/nullable_string"},
+        "recommendation": {"$ref": "#/$defs/nullable_string"}
+      }
+    },
+    "human_review": {
+      "type": "object", "additionalProperties": false,
+      "required": ["review_id", "target_id", "report_revision", "reviewer_role", "decision", "reviewed_at", "rationale"],
+      "properties": {
+        "review_id": {"$ref": "#/$defs/id"},
+        "target_id": {"$ref": "#/$defs/id"},
+        "report_revision": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "reviewer_role": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "decision": {"enum": ["approve", "request_changes", "reject", "defer"]},
+        "reviewed_at": {"$ref": "#/$defs/timestamp"},
+        "rationale": {"type": "string", "minLength": 1, "pattern": "\\S"}
+      }
+    }
+  }
+}
