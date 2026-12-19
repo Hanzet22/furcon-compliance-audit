@@ -1,14 +1,7 @@
-__pycache__/
-*.py[cod]
-*.egg-info/
+# Audit reports may contain unpublished or sensitive event information.
 .venv/
-build/
-dist/
-.coverage
-.pytest_cache/
-
-# Locally generated reports may contain sensitive information.
+__pycache__/
 output/
 reports/
-*.generated.json
-*.generated.md
+report.md
+report.docx
