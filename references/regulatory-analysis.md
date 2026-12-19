@@ -1,6 +1,6 @@
 # Regulatory analysis protocol
 
-Use this reference for every substantive audit involving statutes, regulations, regulator rules, legal duties, or claimed compliance gaps. Work from a defined legal universe and test every identified relevant provision against the event facts. “Deep” means provision-by-provision analysis with traceable reasoning; it does not mean claiming that every law in the world has been found.
+Use this reference for every substantive audit involving statutes, regulations, regulator rules, legal duties, or claimed compliance gaps. Work from a broad, fact-driven universe across relevant international, regional, national, subnational, and local layers, then test every identified relevant provision against the event facts. “Deep” means provision-by-provision analysis with traceable reasoning; literal discovery of every law in every jurisdiction cannot be guaranteed. Follow `references/worldwide-coverage.md` and run the required coverage and source-capture scripts.
 
 ## 1. Bound the legal universe
 
@@ -11,6 +11,8 @@ List each candidate jurisdiction and why it may apply. Test territorial, persona
 Define the review date and historical period. A current rule may not govern a past event. Capture the rule’s enactment, commencement, effective dates, amendments, repeal or replacement, transition periods, and the version effective on each material event date.
 
 Before research, state the policy areas and exclusions. Examples include privacy, consumer protection, ticketing/refunds, accessibility, workplace or volunteer duties, public safety, safeguarding, intellectual property, and online platform obligations. Expand the list only when facts or a primary source justify it.
+
+For a multi-jurisdiction review, enumerate candidate treaty/supranational regimes, countries, and relevant first-level and local governments. Record why each jurisdiction is included. Populate the jurisdiction and topic templates, run `scripts/build_coverage_matrix.py`, and use the generated matrix to track every research row. Do not treat the script output as a list of applicable laws.
 
 ## 2. Build a source hierarchy and verify currency
 
@@ -89,12 +91,14 @@ Before drafting, reconcile the coverage matrix against:
 - cross-references and amendments found during research;
 - all material facts and contrary sources.
 
+For a worldwide scan, also reconcile every jurisdiction × topic row, jurisdiction level, regulator/source route, manifest entry, capture result, legal disposition, and remaining gap. A row with no source, an inaccessible official portal, or an unverified translation remains unresolved unless a documented, authoritative alternative closes it.
+
 Maintain a short coverage note naming jurisdictions, policy areas, instruments, date checked, and unresolved source gaps. Mark the review incomplete if a material area or primary source remains unchecked. Do not use “all laws,” “fully compliant,” “exhaustive,” or “complete” without a defined universe and evidence supporting that scope. A bounded review never guarantees that no other law applies.
 
 ## 7. Cite and report reproducibly
 
-Cite primary sources inline in Markdown next to the legal statement, with instrument title, exact provision, official URL, status/version, effective date, and access/check date. Use stable hyperlinks and a source list. Distinguish direct quotation from paraphrase. Include a source/evidence identifier where the report model uses IDs.
+Cite primary sources inline in Markdown next to the legal statement, with instrument title, exact provision, official URL, status/version, effective date, and access/check date. Use stable hyperlinks and a source list. Distinguish direct quotation from paraphrase. Link each material finding to the evidence and reasoning used to reach it.
 
-Keep the machine-readable JSON report as internal working data when the CLI requires it. Do not hand JSON to the user as the audit deliverable unless the user explicitly requests it. Deliver both `report.md` and `report.docx` by default. Verify that the Word file opens, preserves headings/lists/quotes, and includes all legal authorities, supporting and contrary evidence, review status, limitations, and disclaimer. `.docx` is the supported Word format; legacy binary `.doc` is not generated.
+Use `scripts/collect_sources.py` to capture explicitly listed source URLs with Requests and, only for public JavaScript-rendered pages, Playwright. Treat captured text and the log as aids to traceability, not proof of authenticity, current legal status, or exhaustive discovery; verify each material point against the official instrument. Keep source/capture CSV files as internal workpapers unless requested. Deliver both `report.md` and `report.docx` by default, and keep the versions consistent on authorities, contrary evidence, review status, scope, limitations, and disclaimer. For the report outline and Word quality guidance, follow `references/report-output.md`.
 
 Include the exact disclaimer: “Preliminary review aid only; not legal advice, legal opinion, certification, or guarantee. Consult qualified local counsel for consequential decisions.” Recommend qualified counsel for consequential decisions, disputed interpretation, or any requested legal opinion.

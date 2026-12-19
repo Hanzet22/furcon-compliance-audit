@@ -1,80 +1,70 @@
-# FurCon Compliance Audit
+# FurCon Compliance Audit Skill
 
-**Package 3.0.0 · Report contract 2.0.0 · MIT**
+A Skill and required research scripts for evidence-led, provision-by-provision reviews of convention policies and potentially applicable international, regional, national, subnational, and local rules. It supports a systematic global sweep of jurisdictions reasonably implicated by the event facts, with explicit coverage gaps—not a guarantee that every rule on Earth has been found.
 
-A local toolkit and agent workflow for evidence-traceable preliminary reviews of convention policies, privacy notices, registration terms, and codes of conduct. It structures research and review; it does not decide legal compliance.
+## What it does
+
+The Skill guides the reviewer to define the event and legal scope, build a jurisdiction/topic matrix, research current authoritative sources, discover candidates inside verified official portals with Scrapy, capture listed legal sources with Requests, extract text with Trafilatura/BeautifulSoup and pypdf, use Playwright for JavaScript-rendered pages, analyze provisions, and disclose coverage gaps.
+
+The required scripts are `scripts/build_coverage_matrix.py`, `scripts/crawl_official_portal.py`, and `scripts/collect_sources.py`. Scrapy is limited to a user-verified official domain with robots compliance, one concurrent request, a delay, depth cap, and page cap. Manually review its candidate URLs before adding them to the source manifest. The collector fetches only manifest URLs and never bypasses access controls or makes legal judgments. The expected user-facing deliverables remain paired Markdown (`report.md`) and Word (`report.docx`) reports; CSV coverage and source logs are working evidence.
+
+## Setup and use
+
+Install the source-capture dependencies and browser once in the permitted workspace:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+```
+
+Populate `templates/jurisdictions.csv` and `templates/topics.csv` from the event facts, then create the coverage checklist:
+
+```bash
+python scripts/build_coverage_matrix.py \
+  --jurisdictions templates/jurisdictions.csv \
+  --topics templates/topics.csv \
+  --out output/coverage-matrix.csv
+```
+
+Find official legal sources through authoritative research, record each public URL in `templates/source-manifest.csv` (one row per source), then capture them:
+
+```bash
+python scripts/collect_sources.py \
+  --manifest templates/source-manifest.csv \
+  --out output/source-corpus
+```
+
+Review `output/source-corpus/source-log.csv` and every failed or restricted source. These scripts do not enumerate every country’s laws automatically; use [`references/worldwide-coverage.md`](references/worldwide-coverage.md) to define and reconcile the scope.
+
+For a large official legal portal, use the bounded Scrapy crawler to discover candidate URLs, then manually select the relevant official sources for the manifest:
+
+```bash
+# Replace the example URL/domain and scope labels with a verified official portal.
+scrapy runspider scripts/crawl_official_portal.py \
+  -a start_url=https://laws.example.gov/index \
+  -a official_domain=laws.example.gov \
+  -a jurisdiction="Example jurisdiction" \
+  -a level=national \
+  -a topic="event safety" \
+  -a max_pages=100 \
+  -a max_depth=2 \
+  -O output/portal-candidates.csv
+```
+
+## Use
+
+Add this repository as a Skill in a compatible AI assistant, then provide the event materials and ask for a compliance audit. Include the event edition and dates, organizer entities and roles, activities, venues and online services, policy topics, and relevant jurisdictions when known. The Skill will identify material gaps, bound assumptions, and guide research rather than silently guessing.
+
+The Skill instructions are in [`SKILL.md`](SKILL.md). Global coverage is described in [`references/worldwide-coverage.md`](references/worldwide-coverage.md), with clause-level analysis in [`references/regulatory-analysis.md`](references/regulatory-analysis.md) and report guidance in [`references/report-output.md`](references/report-output.md).
+
+## Important limitation
+
+A literal inventory of every rule across every jurisdiction, regulator, municipality, and language cannot be verified. The workflow instead requires a broad, fact-driven worldwide scan of the defined candidate universe, and must report unchecked jurisdictions, source failures, and other gaps. Distinguish binding law from guidance, verified facts from claims, and unknown from absent. Consequential decisions and disputed interpretations should be reviewed by qualified local counsel.
 
 > Preliminary review aid only; not legal advice, legal opinion, certification, or guarantee. Consult qualified local counsel for consequential decisions.
 
-## What changed
+## License
 
-This is a clean-slate rewrite. It replaces the former research-provider orchestration and report contract with a local-only core: strict report schema, cross-reference validation, a separate human-review release gate, and Markdown/DOCX renderers. The CLI makes no network requests and does not retrieve pages, contact organizers, submit forms, or create evidence automatically. Research sources and quoted evidence must be supplied and checked by a human or an explicitly authorized research workflow. The companion skill requires provision-level regulatory analysis and paired Markdown/Word deliverables.
-
-Package version and report-contract version are separate. The package is `3.0.0`; the canonical report schema is `2.0.0`. **The previous v1.0.0 contract is not supported, and there is no automatic v1 migration.** See [MIGRATION.md](MIGRATION.md).
-
-## Install
-
-Python 3.10 or later is required.
-
-```bash
-python -m venv .venv
-. .venv/bin/activate
-python -m pip install -e .
-```
-
-## Quick start
-
-Create and edit an internal structured draft, validate it, and render the user-facing Markdown and DOCX files:
-
-```bash
-furcon-audit init \
-  --event "Example Convention" \
-  --year 2026 \
-  --scope "Public review of registration terms and privacy notice" \
-  --output audit.json
-
-furcon-audit validate audit.json
-furcon-audit render audit.json --output audit --format both
-furcon-audit hash captured-page.html
-```
-
-The command above creates `audit.md` and `audit.docx`. JSON is an internal structured working format for the CLI, not the default user-facing deliverable. The `hash` command streams a local capture and prints its SHA-256 digest for the `content_sha256` source field. `init` and `render` refuse to overwrite existing files unless you explicitly pass `--force`.
-
-Use `furcon-audit release-check audit.json` only after changing the report status to `final` and attaching current human approvals to every consequential assessment. A report can be structurally valid as a draft without passing release checks. **A final report must pass `release-check` before sharing.** The `render` command applies this same release gate to final reports; draft reports may still be rendered for internal review.
-
-## Report model
-
-The v2 report keeps distinct, linked records for:
-
-- **Sources:** URLs, publisher, source kind, officiality assessment, retrieval timestamp, language, and SHA-256 content digest.
-- **Evidence:** bounded verbatim excerpts linked to a source, with page/section location, capture time, and translation status.
-- **Claims:** factual statements linked to evidence where available.
-- **Legal authorities and propositions:** jurisdiction, official source, legal status, provision, and proposition-to-authority links.
-- **Assessments:** outcome, severity, confidence, rationale, supporting and contrary evidence, legal propositions, affected activity, and suggested follow-up.
-- **Human reviews:** reviewer role, decision, rationale, target assessment, and exact report revision reviewed.
-
-The internal JSON Schema is distributed inside the wheel and can be loaded through `furcon_audit/schemas/report.schema.json`. Unknown properties are rejected. Semantic validation checks unique IDs and reference integrity. The final report renderers produce Markdown and Word DOCX; DOCX includes the findings, cited legal propositions and authorities, supporting and contrary evidence, reviews, limitations, and disclaimer.
-
-## Review and release
-
-`validate` answers whether the report is structurally and referentially sound. `release-check` is a separate gate: the report must be `final`, and each supported concern, high/critical severity assessment, or assessment relying on legal propositions must have an `approve` review matching the current `report_revision`. Any material edit should increment the revision and requires fresh approval. Run this gate before sharing a final report; rendering a final report also enforces it.
-
-Applicability is fact-specific. Do not infer it solely from attendee nationality, website accessibility, or the presence/absence of one clause. Preserve contrary evidence, distinguish unknown from absent, and do not treat failed searches or inaccessible pages as proof of non-compliance.
-
-## Security and data handling
-
-The CLI reads and writes only paths explicitly given to it and performs no network access. Do not place credentials, sensitive attendee data, or unnecessary personal data in a report. Treat collected page content as untrusted. Never bypass authentication, paywalls, CAPTCHAs, robots restrictions, or access controls. Do not submit forms or contact organizers through this tool.
-
-## Output formats
-
-Markdown and DOCX are implemented report formats. Legacy binary `.doc`, HTML, and PDF are not generated. JSON remains the CLI's internal structured input format; do not deliver it as the final audit report unless requested.
-
-## Development
-
-```bash
-python -m pip install -e .
-python -m unittest discover -s tests -v
-furcon-audit validate examples/sample-report.v2.json
-```
-
-CI tests Python 3.10–3.13, builds a wheel, validates a sample report from the isolated wheel installation, and exercises the CLI.
+MIT. See [LICENSE](LICENSE).
